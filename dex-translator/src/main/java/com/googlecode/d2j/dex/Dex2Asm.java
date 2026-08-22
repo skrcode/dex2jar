@@ -149,7 +149,7 @@ public class Dex2Asm {
     protected static final int ACC_INTERFACE_ABSTRACT = (Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT);
 
     private static final int NO_CODE_MASK = DexConstants.ACC_ABSTRACT | DexConstants.ACC_NATIVE
-                                            | DexConstants.ACC_ANNOTATION;
+            | DexConstants.ACC_ANNOTATION;
 
     protected static final CleanLabel T_CLEAN_LABEL = new CleanLabel();
 
@@ -360,10 +360,10 @@ public class Dex2Asm {
             }
         }
         if (isSignatureNotValid(signature, false)) {
-            System.err.println("Applying workaround to method " +
-                               methodNode.method +
-                               " by removing its original signature " +
-                               signature + ".");
+            System.err.println("Applying workaround to method "
+                    + methodNode.method
+                    + " by removing its original signature "
+                    + signature + ".");
             signature = null;
         }
 
@@ -530,10 +530,10 @@ public class Dex2Asm {
         access = clearClassAccess(isInnerClass, access);
 
         if (isSignatureNotValid(signature, false)) {
-            System.err.println("Applying workaround to class " +
-                               classNode.className +
-                               " by removing its original signature " +
-                               signature + ".");
+            System.err.println("Applying workaround to class"
+                    + " " + classNode.className
+                    + " by removing its original signature "
+                    + signature + ".");
             signature = null;
         }
 
@@ -562,8 +562,8 @@ public class Dex2Asm {
         innerClassNodes.sort(INNER_CLASS_NODE_COMPARATOR);
         for (InnerClassNode icn : innerClassNodes) {
             if (icn.innerName != null && !isJavaIdentifier(icn.innerName)) {
-                System.err.println("WARN: Ignored invalid inner-class name, " +
-                                   "treat as anonymous inner class. (" + icn.innerName + ")");
+                System.err.println("WARN: Ignored invalid inner-class name, "
+                        + "treat as anonymous inner class. (" + icn.innerName + ")");
                 icn.innerName = null;
                 icn.outerName = null;
             }
@@ -693,10 +693,10 @@ public class Dex2Asm {
         // https://github.com/pxb1988/dex2jar/issues/455
         // try validate signature before call visitField
         if (isSignatureNotValid(signature, true)) {
-            System.err.println("Applying workaround to field " +
-                               fieldNode.field +
-                               " by removing its original signature " +
-                               signature + ".");
+            System.err.println("Applying workaround to field "
+                    + fieldNode.field
+                    + " by removing its original signature "
+                    + signature + ".");
             signature = null;
         }
 
@@ -926,16 +926,20 @@ public class Dex2Asm {
 
     protected void insertConstructors(List<DexClassNode> classNodeList, Map<String, ClassVisitor> classes,
                                       ConstructorGenerator constructorGenerator) {
+        Map<String, DexClassNode> classNodesByName = new HashMap<>(classNodeList.size());
+        for (DexClassNode classNode : classNodeList) {
+            classNodesByName.putIfAbsent(classNode.className, classNode);
+        }
+
         Map<ConstructorGenerator.ConstructorPair, DexClassNode> resolvedConstructors =
                 new HashMap<>(classNodeList.size());
         for (Map.Entry<ConstructorGenerator.ConstructorPair, String> pair : constructorGenerator.entries()) {
             String owner = pair.getKey().getOwner();
             do {
-                final String o = owner;
-                DexClassNode klass = classNodeList.stream()
-                        .filter(x -> x.className.equals(o))
-                        .findFirst()
-                        .orElseThrow(() -> new RuntimeException("No class found for constructor " + o));
+                DexClassNode klass = classNodesByName.get(owner);
+                if (klass == null) {
+                    throw new RuntimeException("No class found for constructor " + owner);
+                }
                 resolvedConstructors.put(new ConstructorGenerator.ConstructorPair(owner,
                         pair.getKey().getParameterTypes()), klass);
                 owner = klass.superClass; // recursively add constructors until the desired constructor is found
